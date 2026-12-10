@@ -1,0 +1,193 @@
+"""Zero-dependency Sehatyar HMS Operational Knowledge Base & RAG Retriever for TALHA HOSPITAL (Code 111)."""
+
+from __future__ import annotations
+
+import re
+from typing import Any
+
+HOSPITAL_RAG_DOCS: list[dict[str, str]] = [
+    {
+        "doc_id": "sehat-card-plus-kp",
+        "title": "KP Sehat Card Plus (SSP) Tariff & Pre-Auth Policy",
+        "source_ref": "Sehat Card Plus SOP §4.2 · KP SSP Tariff Schedule",
+        "category": "claims",
+        "keywords": (
+            "sehat card ssp panel pre-auth cardiac acs nstemi ccu cardiology package "
+            "cnic b-form discharge summary troponin ecg cap pkr tariff claim rejection billing"
+        ),
+        "snippet": (
+            "KP Sehat Card Plus requires: (1) Verified Patient CNIC / NADRA B-Form, "
+            "(2) Pre-Authorization Reference Code submitted within 48 hours of IPD/CCU admission, "
+            "(3) Signed Discharge Summary with primary ICD-10 diagnosis, and "
+            "(4) Supporting Diagnostic Proof (Troponin-I + signed 12-lead ECG for ACS/NSTEMI; "
+            "non-contrast CT Brain for Stroke; operative notes for surgery). "
+            "Medical Cardiac CCU package cap is PKR 120,000; Acute Stroke ICU cap is PKR 150,000. "
+            "Missing signed ECG or Pre-Auth triggers automatic SSP batch rejection."
+        ),
+    },
+    {
+        "doc_id": "zakat-baitul-maal-sop",
+        "title": "Zakat / Baitul Maal Welfare & Cashier Reconciliation SOP",
+        "source_ref": "Talha Hospital Welfare & Billing SOP §2.1",
+        "category": "claims",
+        "keywords": (
+            "zakat baitul maal mustahiq welfare co-pay waiver billing cashier cash card "
+            "easypaisa jazzcash bank transfer invoice reconciliation cnic maternity c-section anemia"
+        ),
+        "snippet": (
+            "Zakat / Baitul Maal claims require Mustahiq Welfare Verification Slip, Patient CNIC copy, "
+            "MS (Medical Superintendent) countersignature, and linked Clinical/Lab justification "
+            "(e.g., severe anemia Hb < 9.0 g/dL or emergency obstetric intervention). "
+            "Standard Zakat surgical/maternity ceiling is PKR 85,000. All patient co-pays or self-pay "
+            "balances must reconcile to Cashier shift ledger across Cash, Card, Easypaisa, or JazzCash."
+        ),
+    },
+    {
+        "doc_id": "ipd-icu-bed-policy",
+        "title": "IPD 132-Bed Matrix & Critical Care Admission Criteria",
+        "source_ref": "Sehatyar Manual Ch. 9 · IPD & Ward Allocation Policy",
+        "category": "beds_ot",
+        "keywords": (
+            "ipd bed ward ccu icu hdu nicu surgical medical gynae labour paeds private "
+            "132 beds occupancy admission step-down stroke ventilator acs nstemi transfer"
+        ),
+        "snippet": (
+            "TALHA HOSPITAL manages 132 licensed beds across 14 clinical wards. "
+            "Cardiac ACS/NSTEMI with elevated Troponin requires CCU telemetry bed assignment; "
+            "Acute Stroke with NIHSS >= 8 or airway risk requires ICU bed assignment. "
+            "When ICU/CCU occupancy exceeds 85%, Bed Manager must screen stable post-48h patients "
+            "for HDU or Medical Ward step-down before external diversion."
+        ),
+    },
+    {
+        "doc_id": "ot-safety-scheduling",
+        "title": "6-Room OT Scheduling Priority & WHO Surgical Safety SOP",
+        "source_ref": "Sehatyar Manual Ch. 10 · Operation Theatre Register Policy",
+        "category": "beds_ot",
+        "keywords": (
+            "ot operation theatre surgery emergency appendectomy elective turnover checklist "
+            "who anesthesia clearance consent blood bank crossmatch conflict slot"
+        ),
+        "snippet": (
+            "Emergency (Category 1) surgical cases supersede Elective lists across OT-1 to OT-6. "
+            "Minimum sterile room turnover is 25 minutes. Before incision ('Time Out'), OT Coordinator "
+            "must verify: (1) Signed Surgical Consent (/consent), (2) Anesthesia Pre-Op Fitness, "
+            "(3) WHO Surgical Safety Checklist sign-in, and (4) Blood Bank Cross-Match clearance "
+            "when estimated blood loss exceeds 500 mL."
+        ),
+    },
+    {
+        "doc_id": "pharmacy-procurement-sop",
+        "title": "172-Item Pharmacy Formulary Reorder & Draft PO Workflow",
+        "source_ref": "Sehatyar Manual Ch. 12 · Procurement & Formulary SOP",
+        "category": "supply",
+        "keywords": (
+            "pharmacy purchasing procurement po purchase order formulary 172 reorder stockout "
+            "enoxaparin clopidogrel ceftriaxone therapeutic substitution vendor drug shortage"
+        ),
+        "snippet": (
+            "Critical cardiac, thrombolytic, ICU antibiotic, and obstetric uterotonic items "
+            "must trigger an urgent Draft Purchase Order (PO) whenever stock falls below 5-day safety buffer. "
+            "All POs generated by Purchasing (/purchasing) require deterministic PKR calculation and "
+            "Medical Superintendent / Admin approval before vendor dispatch. Therapeutic substitutions "
+            "for temporary vendor stockouts require Consultant + Chief Pharmacist sign-off."
+        ),
+    },
+    {
+        "doc_id": "bloodbank-biomed-sop",
+        "title": "Blood Bank 8×5 Matrix, TTI Quarantine & BioMed PM Escalation",
+        "source_ref": "Sehatyar Manual Ch. 14 & 19 · Blood Bank & Equipment SOP",
+        "category": "supply",
+        "keywords": (
+            "blood bank prbc platelets ffp cryo whole blood o-negative tti quarantine expiry "
+            "7-day fifo biomedical equipment ventilator defibrillator pm preventive maintenance"
+        ),
+        "snippet": (
+            "Blood Bank tracks 8 blood groups × 5 components (Whole Blood, PRBC, FFP, Platelets, Cryo). "
+            "Units with reactive/pending TTI screening stay strictly locked in Quarantine. "
+            "Components within 7 days of expiry (especially Platelets at 48h) require FIFO cross-match prioritization. "
+            "Life-support Biomedical equipment (ICU Ventilators, ER Defibrillators) overdue for PM > 5 days "
+            "must be flagged for immediate Biomedical Engineer inspection or backup swap."
+        ),
+    },
+    {
+        "doc_id": "hr-pmdc-pnc-roster-sop",
+        "title": "PMDC/PNC License Gate, Duty Roster & Payroll Pre-Audit Policy",
+        "source_ref": "Sehatyar Manual Ch. 16 & 17 · HR, Roster & Payroll SOP",
+        "category": "hr_roster",
+        "keywords": (
+            "hr roster pmdc pnc license expired expiring renewal nurse doctor icu ccu er ot "
+            "shift night leave payroll prepare approve pay overtime advance variance"
+        ),
+        "snippet": (
+            "HARD SAFETY GATE: Staff with an expired PMDC (physician) or PNC (nursing) registration "
+            "cannot be scheduled on independent ICU, CCU, OT, or Emergency shifts until renewal proof is verified. "
+            "Licenses expiring within 30 days trigger mandatory HR renewal notice. Monthly Payroll follows "
+            "prepare -> approve -> pay: unverified overtime claims or unlinked salary advances > PKR 5,000 "
+            "must be held in pre-audit prior to Finance disbursement."
+        ),
+    },
+    {
+        "doc_id": "phc-quality-mlc-manual",
+        "title": "PHC/HCC Quality Standards, MLC Register & 22-Chapter Audit Policy",
+        "source_ref": "KP HCC / PHC Minimum Service Delivery Standards · Sehatyar Ch. 20-22",
+        "category": "coo_bi",
+        "keywords": (
+            "phc hcc quality compliance mlc medico-legal break-the-glass audit opd revenue wait "
+            "bottleneck report builder executive coo huddle kp hospital code 111"
+        ),
+        "snippet": (
+            "PHC/HCC accreditation requires: (1) Complete ER Medico-Legal Case (MLC) police/injury documentation, "
+            "(2) Admin review of 100% 12-hour Break-the-Glass emergency chart accesses, "
+            "(3) Door-to-doctor target <= 20 min in OPD/ER, and (4) Verification of Infection Control & Biomedical logs. "
+            "Sehatyar Report Builder exposes 9 datasets (OPD, IPD, ER/MLC, Lab, Radiology, Pharmacy, Billing, Claims, HR) "
+            "with full immutable logging in /admin?tab=audit."
+        ),
+    },
+]
+
+_STOPWORDS = {
+    "the", "and", "for", "with", "that", "this", "from", "into", "what", "when", "where",
+    "which", "why", "how", "are", "was", "were", "has", "have", "can", "all", "our", "today",
+    "please", "show", "give", "check", "audit", "draft", "plan",
+}
+
+
+def _tokenize(text: str) -> set[str]:
+    tokens = re.findall(r"[a-z0-9]{2,}", (text or "").lower())
+    return {t for t in tokens if t not in _STOPWORDS}
+
+
+def retrieve_hospital_rag(
+    query: str,
+    category: str | None = None,
+    top_k: int = 3,
+) -> list[dict[str, Any]]:
+    """Retrieve the top-K relevant Sehatyar HMS policy chunks for MedGemma 2 grounding."""
+    q_tokens = _tokenize(query)
+    scored: list[tuple[float, int, dict[str, str]]] = []
+
+    for idx, doc in enumerate(HOSPITAL_RAG_DOCS):
+        cat_match = 1.0 if category and doc["category"] == category else 0.0
+        doc_tokens = _tokenize(f"{doc['title']} {doc['keywords']} {doc['snippet']}")
+        overlap = len(q_tokens & doc_tokens)
+        keyword_bonus = sum(1.5 for tok in q_tokens if tok in doc["keywords"])
+        score = round(cat_match * 10.0 + overlap * 1.2 + keyword_bonus, 2)
+        if category and doc["category"] != category and overlap == 0:
+            continue
+        scored.append((score, -idx, doc))
+
+    scored.sort(key=lambda item: (item[0], item[1]), reverse=True)
+    results: list[dict[str, Any]] = []
+    for score, _, doc in scored[: max(1, top_k)]:
+        results.append(
+            {
+                "doc_id": doc["doc_id"],
+                "title": doc["title"],
+                "source_ref": doc["source_ref"],
+                "category": doc["category"],
+                "snippet": doc["snippet"],
+                "score": score,
+            }
+        )
+    return results

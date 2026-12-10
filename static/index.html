@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sehatyar HMS × MedGemma 2 (E4B) — Clinical &amp; Management Copilot Demo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261208" />
+</head>
+<body>
+  <div class="hms-shell">
+    <!-- Deep Plum Sehatyar HMS Sidebar (#2a0b4d) -->
+    <aside class="hms-sidebar">
+      <div class="brand-box">
+        <div class="logo-square" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="24" height="24" fill="none">
+            <path d="M9 5v7a7 7 0 0 0 14 0V5" stroke="#4d158a" stroke-width="2.5" stroke-linecap="round" />
+            <circle cx="9" cy="5" r="1.8" fill="#ff6500" />
+            <circle cx="23" cy="5" r="1.8" fill="#ff6500" />
+            <path d="M16 19v4a4 4 0 0 0 8 0v-2" stroke="#4d158a" stroke-width="2.3" stroke-linecap="round" />
+            <circle cx="24" cy="19" r="3" fill="#ff6500" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">Sehatyar HMS</span>
+          <span class="brand-sub">+ MedGemma 2 AI</span>
+        </div>
+      </div>
+
+      <div class="sidebar-section-label">Clinical AI Modules</div>
+      <nav class="sidebar-nav" id="sidebarNav">
+        <button class="nav-pill active" data-tab="opd">
+          <span class="nav-icon">🩺</span>
+          <span class="nav-label">Doctor Consult <small>/opd</small></span>
+        </button>
+        <button class="nav-pill" data-tab="radiology">
+          <span class="nav-icon">🩻</span>
+          <span class="nav-label">Radiology <small>/radiology</small></span>
+        </button>
+        <button class="nav-pill" data-tab="lab">
+          <span class="nav-icon">🧪</span>
+          <span class="nav-label">Laboratory <small>/lab</small></span>
+        </button>
+        <button class="nav-pill" data-tab="specialty">
+          <span class="nav-icon">👁️</span>
+          <span class="nav-label">Derm &amp; Eye Clinic <small>/specialty-vision</small></span>
+        </button>
+        <button class="nav-pill" data-tab="dental">
+          <span class="nav-icon">🦷</span>
+          <span class="nav-label">Dental Clinic <small>/dental</small></span>
+        </button>
+        <button class="nav-pill" data-tab="pharmacy">
+          <span class="nav-icon">💊</span>
+          <span class="nav-label">Pharmacy <small>/pharmacy</small></span>
+        </button>
+        <button class="nav-pill" data-tab="registration">
+          <span class="nav-icon">📝</span>
+          <span class="nav-label">Registration <small>/patients/new</small></span>
+        </button>
+      </nav>
+
+      <div class="sidebar-section-label">Hospital Management AI</div>
+      <nav class="sidebar-nav">
+        <button class="nav-pill" data-tab="claims">
+          <span class="nav-icon">💳</span>
+          <span class="nav-label">Panels &amp; Billing <small>/insurance · /billing</small></span>
+        </button>
+        <button class="nav-pill" data-tab="beds_ot">
+          <span class="nav-icon">🛏️</span>
+          <span class="nav-label">IPD Beds &amp; OT <small>/ipd · /ot</small></span>
+        </button>
+        <button class="nav-pill" data-tab="supply">
+          <span class="nav-icon">📦</span>
+          <span class="nav-label">Supply &amp; Blood Bank <small>/purchasing · /bloodbank</small></span>
+        </button>
+        <button class="nav-pill" data-tab="hr_roster">
+          <span class="nav-icon">👥</span>
+          <span class="nav-label">HR, Roster &amp; Payroll <small>/hr · /roster · /payroll</small></span>
+        </button>
+        <button class="nav-pill" data-tab="coo_bi">
+          <span class="nav-icon">📊</span>
+          <span class="nav-label">AI COO &amp; BI <small>/reports/builder · /quality</small></span>
+        </button>
+      </nav>
+
+      <div class="sidebar-section-label">Governance &amp; Safety</div>
+      <nav class="sidebar-nav">
+        <button class="nav-pill" data-tab="audit">
+          <span class="nav-icon">🛡️</span>
+          <span class="nav-label">Audit Trail <small>/admin?tab=audit</small></span>
+          <span class="audit-badge" id="auditBadge">0</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="model-chip" id="modelChip">
+          <span class="dot-live"></span>
+          <div>
+            <div class="model-chip-title" id="modelNameLabel">google/medgemma-2-E4B-it</div>
+            <div class="model-chip-sub" id="inferenceModeLabel">MedGemma 2 E4B (Clinical + Ops)</div>
+          </div>
+        </div>
+        <button class="btn-connect" id="openConnectBtn" type="button">🔗 Connect MedGemma</button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="hms-main">
+      <!-- Topbar -->
+      <header class="hms-topbar">
+        <div class="topbar-left">
+          <span class="hospital-pill">🏥 TALHA HOSPITAL · Code 111</span>
+          <span class="route-pill" id="activeRoutePill">/opd</span>
+        </div>
+        <div class="topbar-right">
+          <div class="view-toggle" id="viewToggleGroup" role="group" aria-label="Workspace View Mode">
+            <button class="toggle-btn active" data-mode="workspace">Doctor Clinical Workbench</button>
+            <button class="toggle-btn" data-mode="overlay">HMS Screenshot Overlay</button>
+          </div>
+          <div class="doctor-badge">
+            <div class="avatar-circle">DZ</div>
+            <div>
+              <div class="doctor-name">Dr.Zohaib</div>
+              <div class="doctor-role">Doctor / Consultant · Cardiology</div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Workspace Content -->
+      <main class="workspace-body" id="workspaceBody">
+        <!-- Populated dynamically by app.js -->
+      </main>
+    </div>
+  </div>
+
+  <!-- Optional Screenshot Zoom Modal -->
+  <div class="modal-backdrop hidden" id="zoomModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <strong id="zoomTitle">Sehatyar HMS Module Screenshot</strong>
+        <button class="btn-secondary" id="closeZoomBtn">Close</button>
+      </div>
+      <img id="zoomImg" alt="Zoomed Sehatyar HMS screenshot" />
+    </div>
+  </div>
+
+  <!-- Connect Live MedGemma Modal -->
+  <div class="modal-backdrop hidden" id="connectModal">
+    <div class="modal-card modal-card-sm">
+      <div class="modal-header">
+        <strong>🔗 Connect Live MedGemma 2 Endpoint</strong>
+        <button class="btn-secondary" id="closeConnectBtn" type="button">Close</button>
+      </div>
+      <div class="connect-tip">
+        Run our single-model free Google Colab T4 notebook (<code>colab/sehatyar_medgemma_1_5_colab_t4.ipynb</code>) and paste the <code>https://....trycloudflare.com</code> URL below. All Clinical, Dental, and Hospital Management tabs run on <code>google/medgemma-2-E4B-it</code>.
+      </div>
+      <div class="form-row">
+        <label class="form-label">MedGemma Endpoint URL</label>
+        <input type="text" id="connectEndpointInput" placeholder="https://xxxx.trycloudflare.com or http://127.0.0.1:11434" />
+      </div>
+      <div class="form-row">
+        <label class="form-label">Model Name</label>
+        <input type="text" id="connectModelInput" value="google/medgemma-2-E4B-it" />
+      </div>
+      <div class="form-row">
+        <label class="form-label">API Key / Bearer Token (Optional)</label>
+        <input type="password" id="connectApiKeyInput" placeholder="Leave blank for Colab cloudflared or Ollama" />
+      </div>
+      <div id="connectStatusBox"></div>
+      <div class="btn-row" style="margin-bottom:0;">
+        <button class="btn-primary" id="connectSubmitBtn" type="button" style="flex:1;">Connect &amp; Verify</button>
+        <button class="btn-secondary" id="disconnectSubmitBtn" type="button">Disconnect</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js?v=20261208"></script>
+</body>
+</html>

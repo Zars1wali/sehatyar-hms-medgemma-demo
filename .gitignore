@@ -1,0 +1,17 @@
+# Python caches & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+
+# Local secrets & runtime endpoint state
+.env
+.env.local
+.medgemma_runtime.json
+
+# OS / IDE clutter
+.DS_Store
+Thumbs.db
+*.log
